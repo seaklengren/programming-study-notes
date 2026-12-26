@@ -3431,16 +3431,106 @@ function chunkArrayInGroups(arr, num) {
 ```
 
 #### Build a Device Loan Ledger
-// My role as the software dev deloping ledger program application with manage IT hardwre 
 
-// function  checkoutDevice(ledger, assetTag, borrower)
+```js
+// Sample hardware ledger keyed by asset tag; borrower is nested so shallow copies still share it.
+const equipmentLedger = {
+  "1": { type: "PC", status: "CheckedOut", borrower: { name: "John Smith", email: "john@acme.org" }, dueDate: "11/30/2025" },
+  "2": { type: "Laptop", status: "CheckedIn", borrower: { name: "", email: "" }, dueDate: "" },
+  "3": { type: "Laptop", status: "CheckedOut", borrower: { name: "Jane Doe", email: "jane@acme.org" }, dueDate: "10/31/2025" },
+  "4": { type: "iPad", status: "CheckedIn", borrower: { name: "", email: "" }, dueDate: "" }
+};
+
+// Convert the ledger object into a JSON string for storage or deep cloning
+function serializeLedger(ledger) {
+  return JSON.stringify(ledger);
+}
+
+// Rebuild an independent ledger object from JSON string.
+function loadLedger(json) {
+  return JSON.parse(json);
+}
+
+// Guard: return the original ledger unchanged if assetTag does not exist.
+function checkoutDevice(ledger, assetTag, borrower) {
+  if (!Object.prototype.hasOwnProperty.call(ledger, assetTag)) {
+    return {
+      ledger,
+      message: `Device ${assetTag} was not found in the ledger.`
+    }
+  }
+
+  if (ledger[assetTag].status === "CheckedOut") {
+    return {ledger,
+    message: `Device ${assetTag} is already checked out.`
+  }
+}
+  const updatedLedger = loadLedger(serializeLedger(ledger));
+  const device = updatedLedger[assetTag];
+
+  device.status = "CheckedOut";
+  device.borrower = {
+    name: borrower.name,
+    email: borrower.email
+  };
+  return {
+    ledger: updatedLedger,
+    message: `Device ${assetTag} checked out to ${borrower.name}.`
+  }
+
+}
+
+function checkinDevice(ledger, assetTag) {
+  if(!Object.prototype.hasOwnProperty.call(ledger, assetTag)) {
+    return {
+      ledger,
+      message: `Device ${assetTag} was not found in the ledger.`
+    };
+  }
+
+  const updatedLedger = loadLedger(serializeLedger(ledger));
+  const device = updatedLedger[assetTag];
+
+  device.status = "CheckedIn";
+  device.borrower = {name: "", email: ""},
+  device.dueDate = "";
+  return {
+    ledger: updatedLedger,
+    message: `Device ${assetTag} has been checked in`
+  };
+}
+
+function parseDateNumber(dateStr) {
+  const [month, day, year] = dateStr.split("/").map(Number);
+  return year * 10000 + month * 100 + day;
+}
+
+function listOverdueDevices(ledger, today) {
+  const todayNum = parseDateNumber(today);
+
+  return Object.values(ledger)
+    .filter(
+      (device) =>
+        device.status === "CheckedOut" &&
+        typeof device.dueDate === "string" &&
+        device.dueDate.trim() !== "" &&
+        parseDateNumber(device.dueDate) < todayNum
+    )
+    .sort((a, b) => parseDateNumber(a.dueDate) - parseDateNumber(b.dueDate));
+}
+
+/*
+Object.prototype.hasOwnProperty — A built-in method on JavaScript objects that returns true if a property is an own key on that object (not inherited from higher up the prototype chain).
+
+.call(ledger, assetTag) — Runs that method as if it belonged to ledger, passing assetTag as the key to check.
+
+! — Flips the boolean, so the if triggers when the key is missing.
+
+*/
 
 
-// function checkinDevice(ledger, assetTag)
 
-
-// function listOverdueDevices(ledger, today) 
-
+```
 #################################
 ## JavaScript Fundamentals Review
 ### Working with Types and Objects
